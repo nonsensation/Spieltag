@@ -5,10 +5,11 @@
  * origins (CORS) and now requires an API key or an anonymous public session.
  * A static GitHub Pages site therefore needs a small proxy.
  *
- * Deploy worker/ (see worker/README.md) and put the resulting URL here:
+ * The public Saisonmanager proxy used by floorball.stream is preconfigured.
+ * A self-hosted worker/ (see worker/README.md) can still be configured below.
  */
 (function () {
-    var DEFAULT_API_BASE = "https://spieltag-api.sm-spieltag.workers.dev";
+    var DEFAULT_API_BASE = "https://sm.floorball.workers.dev";
 
     // Optional overrides for testing:
     //   index.html?api=https://my-worker.workers.dev

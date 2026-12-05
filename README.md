@@ -51,19 +51,23 @@ Dieses Tool ist als statische Webseite konzipiert.
 
 Die `saisonmanager.de` API erlaubt **keine direkten Browser-Aufrufe von anderen Domains** (CORS ist auf `saisonmanager.de` beschränkt) und verlangt inzwischen einen API-Key bzw. eine anonyme Session (`POST /api/v2/public_session`). Eine rein statische Seite kann beides nicht selbst erfüllen.
 
-Deshalb liegt in [`worker/`](worker/) ein kleiner Cloudflare Worker, der die Anfragen serverseitig übernimmt, die anonyme Session cached und CORS-Header setzt. Er braucht **keinen API-Key** und ist im kostenlosen Cloudflare-Tarif nutzbar.
+Standardmäßig nutzt die App den öffentlichen Saisonmanager-Proxy:
 
-1. Worker deployen (Details: [`worker/README.md`](worker/README.md)):
-   ```bash
-   cd worker
-   npx wrangler login
-   npx wrangler deploy
-   ```
-2. Die ausgegebene URL in `config.js` eintragen:
-   ```js
-   var DEFAULT_API_BASE = "https://spieltag-api.<dein-subdomain>.workers.dev";
-   ```
-3. Committen und pushen.
+```js
+var DEFAULT_API_BASE = "https://sm.floorball.workers.dev";
+```
+
+Damit funktioniert die Seite ohne eigenen Worker. Optional kann in [`worker/`](worker/) ein eigener Cloudflare Worker betrieben werden; dessen URL lässt sich in `config.js` oder per URL-Parameter überschreiben:
+
+```bash
+cd worker
+npx wrangler login
+npx wrangler deploy
+```
+
+```js
+var DEFAULT_API_BASE = "https://spieltag-api.<dein-subdomain>.workers.dev";
+```
 
 Zum Testen ohne Deploy kann die Proxy-URL auch per URL-Parameter übergeben werden:
 `index.html?api=https://spieltag-api.<dein-subdomain>.workers.dev`
