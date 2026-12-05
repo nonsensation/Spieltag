@@ -11,6 +11,24 @@
 (function () {
     var DEFAULT_API_BASE = "https://sm.floorball.workers.dev";
 
+    // Older deployments pointed at a worker host that no longer resolves.
+    // Ignore those so cached localStorage/URL overrides cannot break the app.
+    var LEGACY_API_BASES = [
+        "https://spieltag-api.sm-spieltag.workers.dev"
+    ];
+
+    function normalize(value) {
+        return String(value || "").trim().replace(/\/+$/, "");
+    }
+
+    function usable(value) {
+        var normalized = normalize(value);
+        if (!normalized) return "";
+        if (/your-subdomain/i.test(normalized)) return "";
+        if (LEGACY_API_BASES.indexOf(normalized) !== -1) return "";
+        return normalized;
+    }
+
     // Optional overrides for testing:
     //   index.html?api=https://my-worker.workers.dev
     //   localStorage.setItem('spieltagApiBase', 'https://my-worker.workers.dev')
@@ -22,27 +40,39 @@
         /* localStorage may be unavailable */
     }
 
-    var base = (params.get("api") || stored || DEFAULT_API_BASE).replace(/\/+$/, "");
+    var paramBase = usable(params.get("api"));
+    var storedBase = usable(stored);
+    var base = paramBase || storedBase || DEFAULT_API_BASE;
 
     window.SPIELTAG_API_BASE = base;
-    window.SPIELTAG_API_READY = !/your-subdomain/i.test(base);
+    window.SPIELTAG_API_READY = true;
 
     window.spieltagApiUrl = function (path) {
         return base + (path.charAt(0) === "/" ? path : "/" + path);
     };
 
+    function publicApiUrl(path) {
+        return DEFAULT_API_BASE + (path.charAt(0) === "/" ? path : "/" + path);
+    }
+
     /**
      * fetch() replacement for saisonmanager API calls.
-     * Gives a readable error while the proxy URL is still the placeholder.
+     * Falls back to the public proxy if a custom override cannot be reached.
      */
     window.spieltagFetch = function (path, init) {
-        if (!window.SPIELTAG_API_READY) {
-            return Promise.reject(
-                new Error(
-                    "API-Proxy nicht konfiguriert. Bitte worker/ deployen und die URL in config.js eintragen."
-                )
-            );
+        var method = String((init && init.method) || "GET").toUpperCase();
+        var request = fetch(window.spieltagApiUrl(path), init);
+
+        if (method !== "GET" || base === DEFAULT_API_BASE) {
+            return request;
         }
-        return fetch(window.spieltagApiUrl(path), init);
+
+        return request.catch(function (error) {
+            console.warn(
+                "API override " + base + " failed, falling back to " + DEFAULT_API_BASE,
+                error
+            );
+            return fetch(publicApiUrl(path), init);
+        });
     };
 })();
